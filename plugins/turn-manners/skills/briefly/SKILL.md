@@ -1,5 +1,5 @@
 ---
-name: in-a-nutshell
+name: briefly
 description: Request agent to answer the given question in one or two sentences only.
 disable-model-invocation: true
 ---

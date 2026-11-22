@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/cursor/plugins/main/schemas/plugin.schema.json",
   "name": "turn-manners",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "description": "Turn manners for agent conversations.",
   "author": {
     "name": "Artem",
