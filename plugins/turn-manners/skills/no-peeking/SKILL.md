@@ -1,5 +1,5 @@
 ---
-name: off-the-top-of-your-head
+name: no-peeking
 description: Request agent to answer the given question without using any tools, MCPs, web searches, looking up files, skills, etc. Useful when the question is supposed to be answered quickly based on the existing conversation context without pulling in new information.
 disable-model-invocation: true
 ---

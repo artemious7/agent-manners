@@ -1,5 +1,5 @@
 ---
-name: step-by-step
+name: at-my-pace
 description: Request agent to guide the user one step at a time instead of providing a complete solution broken down into steps so that the user can provide feedback at each step and course-correct.
 disable-model-invocation: true
 ---
