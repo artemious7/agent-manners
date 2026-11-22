@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "agent-manners",
+  "version": "0.1.0",
+  "description": "Agent manners for agent conversations.",
+  "owner": {
+    "name": "Artem",
+    "email": "gh@dotnetdeveloper.simplelogin.com"
+  },
+  "metadata": {
+    "pluginRoot": "./plugins"
+  },
+  "plugins": [
+    {
+      "name": "turn-manners",
+      "displayName": "Turn Manners",
+      "source": "./plugins/turn-manners",
+      "description": "Turn manners for agent conversations.",
+      "author": {
+        "name": "Artem",
+        "email": "gh@dotnetdeveloper.simplelogin.com"
+      },
+      "category": "productivity",
+      "tags": [
+        "turn-manners"
+      ]
+    }
+  ]
+}

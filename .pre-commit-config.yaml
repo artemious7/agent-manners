@@ -1,0 +1,17 @@
+# https://pre-commit.com
+default_install_hook_types: [pre-commit]
+fail_fast: false
+
+repos:
+  - repo: local
+    hooks:
+      - id: turn-manners-plugin-version-bump
+        name: Bump turn-manners plugin version
+        entry: bash plugins/turn-manners/scripts/version-bump.sh
+        language: system
+        pass_filenames: false
+        files: ^plugins/turn-manners/
+        exclude: (?x)^plugins/turn-manners/(
+            \.gitignore
+          | scripts/
+          )

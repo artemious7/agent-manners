@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "turn-manners",
+  "version": "0.0.8",
+  "description": "Turn manners for agent conversations.",
+  "author": {
+    "name": "Artem",
+    "email": "gh@dotnetdeveloper.simplelogin.com"
+  }
+}
