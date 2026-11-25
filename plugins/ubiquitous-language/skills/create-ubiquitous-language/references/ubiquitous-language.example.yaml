@@ -1,0 +1,21 @@
+version: 0.1.0
+terms:
+  Patron:
+    definition: A person registered to borrow items from the library
+    banned:
+      - customer
+      - user
+      - member
+    differentFrom:
+      - visitor
+
+  DueDate:
+    scopes: [circulation]
+    audience: product
+    definition: The calendar day a borrowed item must be returned
+    banned:
+      - deadline
+    allowed:
+      - return date
+    differentFrom:
+      - renewal date

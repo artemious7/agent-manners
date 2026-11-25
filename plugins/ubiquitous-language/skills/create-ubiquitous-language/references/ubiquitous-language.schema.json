@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ubiquitous-language.schema.json",
+  "title": "Ubiquitous language",
+  "description": "Structure of ubiquitous-language.yaml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "terms"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "terms": {
+      "type": "object",
+      "description": "A dictionary of terms and their definitions. Dictionary keys are preferred term names.",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/termName" },
+      "additionalProperties": { "$ref": "#/$defs/term" }
+    }
+  },
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "termName": {
+      "$ref": "#/$defs/nonEmptyString",
+      "maxLength": 30
+    },
+    "term": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["definition"],
+      "properties": {
+        "definition": {
+          "$ref": "#/$defs/nonEmptyString",
+          "maxLength": 125
+        },
+        "scopes": {
+          "oneOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/nonEmptyString" }
+            },
+            { "const": "global" }
+          ]
+        },
+        "audience": { "enum": ["developer", "product"] },
+        "banned": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/synonym" }
+        },
+        "allowed": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/termName" }
+        },
+        "differentFrom": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/synonym" }
+        }
+      }
+    },
+    "synonym": {
+      "oneOf": [
+        { "$ref": "#/$defs/termName" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["term"],
+          "properties": {
+            "term": { "$ref": "#/$defs/termName" },
+            "reason": { "$ref": "#/$defs/nonEmptyString" }
+          }
+        }
+      ]
+    }
+  }
+}

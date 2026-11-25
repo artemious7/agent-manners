@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cursor/plugins/main/schemas/plugin.schema.json",
+  "name": "ubiquitous-language",
+  "version": "0.0.1",
+  "description": "Ubiquitous language vocabulary for a project.",
+  "author": {
+    "name": "Artem",
+    "email": "gh@dotnetdeveloper.simplelogin.com"
+  }
+}

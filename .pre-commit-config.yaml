@@ -7,11 +7,17 @@ repos:
     hooks:
       - id: turn-manners-plugin-version-bump
         name: Bump turn-manners plugin version
-        entry: bash plugins/turn-manners/scripts/version-bump.sh
+        entry: bash scripts/version-bump.sh
+        args: [plugins/turn-manners]
         language: system
         pass_filenames: false
         files: ^plugins/turn-manners/
-        exclude: (?x)^plugins/turn-manners/(
-            \.gitignore
-          | scripts/
-          )
+        exclude: ^plugins/turn-manners/\.gitignore$
+      - id: ubiquitous-language-plugin-version-bump
+        name: Bump ubiquitous-language plugin version
+        entry: bash scripts/version-bump.sh
+        args: [plugins/ubiquitous-language]
+        language: system
+        pass_filenames: false
+        files: ^plugins/ubiquitous-language/
+        exclude: ^plugins/ubiquitous-language/\.gitignore$

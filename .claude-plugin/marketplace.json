@@ -20,10 +20,18 @@
         "name": "Artem",
         "email": "gh@dotnetdeveloper.simplelogin.com"
       },
-      "category": "productivity",
-      "tags": [
-        "turn-manners"
-      ]
+      "category": "productivity"
+    },
+    {
+      "name": "ubiquitous-language",
+      "displayName": "Ubiquitous Language",
+      "source": "./plugins/ubiquitous-language",
+      "description": "Ubiquitous language vocabulary for a project.",
+      "author": {
+        "name": "Artem",
+        "email": "gh@dotnetdeveloper.simplelogin.com"
+      },
+      "category": "productivity"
     }
   ]
 }
