@@ -4,14 +4,14 @@ Agent manners for agent conversations.
 
 ## Plugins
 
-- **turn-manners** — Turn manners for agent conversations.
+- **conversation-manners** — Conversation manners for agent conversations.
 - **ubiquitous-language** — Ubiquitous language vocabulary for a project.
 
 ## Install
 
 ```bash
 claude plugin marketplace add ~/repos/agent-manners
-claude plugin install turn-manners@agent-manners
+claude plugin install conversation-manners@agent-manners
 claude plugin install ubiquitous-language@agent-manners
 ```
 
@@ -23,13 +23,26 @@ Enable *Cursor Settings* > *Agents* > *Third-Party Imports* > *Include Third-Par
 
 ```bash
 claude plugin marketplace update agent-manners
-claude plugin update turn-manners@agent-manners
+claude plugin update conversation-manners@agent-manners
 claude plugin update ubiquitous-language@agent-manners
 ```
+
+## Evals
+
+From the repository root. The first argument selects the arm. Omit it to run without the plugin, then with it. Anything after that is passed to `claude plugin eval`.
+
+```bash
+node plugins/conversation-manners/evals/run-arms.mts
+node plugins/conversation-manners/evals/run-arms.mts with
+node plugins/conversation-manners/evals/run-arms.mts without
+node plugins/conversation-manners/evals/run-arms.mts with --case first-step-only
+```
+
+Reports are written to `plugins/conversation-manners/evals/results/with/` and `plugins/conversation-manners/evals/results/without/`.
 
 ## Uninstall
 
 ```bash
-claude plugin uninstall turn-manners@agent-manners
+claude plugin uninstall conversation-manners@agent-manners
 claude plugin uninstall ubiquitous-language@agent-manners
 ```

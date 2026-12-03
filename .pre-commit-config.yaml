@@ -5,14 +5,14 @@ fail_fast: false
 repos:
   - repo: local
     hooks:
-      - id: turn-manners-plugin-version-bump
-        name: Bump turn-manners plugin version
+      - id: conversation-manners-plugin-version-bump
+        name: Bump conversation-manners plugin version
         entry: bash scripts/version-bump.sh
-        args: [plugins/turn-manners]
+        args: [plugins/conversation-manners]
         language: system
         pass_filenames: false
-        files: ^plugins/turn-manners/
-        exclude: ^plugins/turn-manners/\.gitignore$
+        files: ^plugins/conversation-manners/
+        exclude: ^plugins/conversation-manners/\.gitignore$
       - id: ubiquitous-language-plugin-version-bump
         name: Bump ubiquitous-language plugin version
         entry: bash scripts/version-bump.sh

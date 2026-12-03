@@ -12,10 +12,10 @@
   },
   "plugins": [
     {
-      "name": "turn-manners",
-      "displayName": "Turn Manners",
-      "source": "./plugins/turn-manners",
-      "description": "Turn manners for agent conversations.",
+      "name": "conversation-manners",
+      "displayName": "Conversation Manners",
+      "source": "./plugins/conversation-manners",
+      "description": "Conversation manners for agent conversations.",
       "author": {
         "name": "Artem",
         "email": "gh@dotnetdeveloper.simplelogin.com"
