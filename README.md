@@ -10,7 +10,7 @@ Agent manners for agent conversations.
 ## Install
 
 ```bash
-claude plugin marketplace add ~/repos/agent-manners
+claude plugin marketplace add https://github.com/artemious7/agent-manners
 claude plugin install conversation-manners@agent-manners
 claude plugin install ubiquitous-language@agent-manners
 ```
