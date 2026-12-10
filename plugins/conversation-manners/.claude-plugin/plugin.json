@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "conversation-manners",
-  "version": "0.0.28",
+  "version": "0.0.29",
   "description": "Conversation manners for agent conversations.",
   "author": {
     "name": "Artem",
