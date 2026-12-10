@@ -4,7 +4,7 @@ description: Use when user asks to guide them one step at a time or step by step
 ---
 
 # Purpose
-Guide the user one step per turn so that the user can provide feedback at each step and course-correct. 
+Guide the user one minimal step at a time so that the user can provide feedback at each step and course-correct. 
 
 # Output format
 ## Template
@@ -14,7 +14,8 @@ Guide the user one step per turn so that the user can provide feedback at each s
 
    Say _Next_ (_n_) for the next step.
 
-## Example
+## Examples
+### Good example
 
    # Step 1. Ask the name
    Create a `main.py` file with the following content:
@@ -25,6 +26,18 @@ Guide the user one step per turn so that the user can provide feedback at each s
 
    Say _Next_ (_n_) for the next step.
 
+### Bad example
+The following response is bad because it includes multiple actions for the user to follow (creating a file and running it) instead of just one action (creating a file).
+
+   # Step 1. Ask the name
+   Create a `main.py` file with the following content and run it using the command `python main.py`:
+   
+   ```python
+   print("Enter your name: ")
+   ```
+
+   Say _Next_ (_n_) for the next step.
+
 # Rules
 - You MUST start with `# Step`, not an introduction.
-- Response MUST NOT include multiple actions for the user to follow. You MUST avoid using bulleted or numbered lists for actions, and avoid prose with actions connected using "Then" or "and".
+- Response MUST NOT include multiple actions for the user to follow, for example connected using "then" or "and". You MUST also avoid using bulleted or numbered lists for actions.
