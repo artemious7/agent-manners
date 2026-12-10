@@ -15,27 +15,37 @@ const SESSION_TRANSCRIPT_NAME =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\.jsonl)?$/;
 
 function main(): void {
-  const { arm, evalArguments, rerunOnlyGraders } = _parseArguments(process.argv.slice(2));
+  const { arm, evalArguments, rerunOnlyGraders, failBelowThreshold } = _parseArguments(process.argv.slice(2));
   if (!rerunOnlyGraders) _removeSessionTranscripts(join(PLUGIN_ROOT, "evals"));
   let withoutPluginDirectory: string | undefined;
   process.on("exit", () => _removeDirectory(withoutPluginDirectory));
   withoutPluginDirectory = _createTemporaryDirectory(arm);
   _fillWithoutPluginDirectory(withoutPluginDirectory);
 
-  const withoutStatus = _runSelectedArm("without", arm, withoutPluginDirectory, evalArguments, rerunOnlyGraders);
-  const withStatus = _runSelectedArm("with", arm, PLUGIN_ROOT, evalArguments, rerunOnlyGraders);
+  const withoutStatus = _runSelectedArm(
+    "without",
+    arm,
+    withoutPluginDirectory,
+    evalArguments,
+    rerunOnlyGraders,
+    failBelowThreshold,
+  );
+  const withStatus = _runSelectedArm("with", arm, PLUGIN_ROOT, evalArguments, rerunOnlyGraders, failBelowThreshold);
   _reportStatuses(arm, withoutStatus, withStatus);
   if (withoutStatus !== 0 || withStatus !== 0) process.exit(1);
 }
 
 function _parseArguments(commandLineArguments: string[]): ParsedArguments {
   const rerunOnlyGraders = commandLineArguments.includes("--rerun-only-graders");
-  const remainingArguments = commandLineArguments.filter((argument) => argument !== "--rerun-only-graders");
+  const failBelowThreshold = commandLineArguments.includes("--fail-below-threshold");
+  const remainingArguments = commandLineArguments.filter(
+    (argument) => argument !== "--rerun-only-graders" && argument !== "--fail-below-threshold",
+  );
   const armArgument = remainingArguments[0];
   if (armArgument === "with" || armArgument === "without") {
-    return { arm: armArgument, evalArguments: remainingArguments.slice(1), rerunOnlyGraders };
+    return { arm: armArgument, evalArguments: remainingArguments.slice(1), rerunOnlyGraders, failBelowThreshold };
   }
-  return { arm: "both", evalArguments: remainingArguments, rerunOnlyGraders };
+  return { arm: "both", evalArguments: remainingArguments, rerunOnlyGraders, failBelowThreshold };
 }
 
 function _createTemporaryDirectory(arm: Arm): string | undefined {
@@ -76,10 +86,11 @@ function _runSelectedArm(
   target: string | undefined,
   evalArguments: string[],
   rerunOnlyGraders: boolean,
+  failBelowThreshold: boolean,
 ): number {
   if (selectedArm !== arm && selectedArm !== "both") return 0;
   if (target === undefined) return 0;
-  return _runEval(target, arm, evalArguments, rerunOnlyGraders);
+  return _runEval(target, arm, evalArguments, rerunOnlyGraders, failBelowThreshold);
 }
 
 function _runEval(
@@ -87,6 +98,7 @@ function _runEval(
   arm: Exclude<Arm, "both">,
   evalArguments: string[],
   rerunOnlyGraders: boolean,
+  failBelowThreshold: boolean,
 ): number {
   const preparedTarget = _prepareEvalTarget(target, rerunOnlyGraders, evalArguments);
   const resultsDirectory = join(PLUGIN_ROOT, "evals", RESULTS_DIRECTORY_NAME, arm);
@@ -103,7 +115,7 @@ function _runEval(
       resultsDirectory,
       "--report",
       join(resultsDirectory, "report.html"),
-      ...evalArguments,
+      ..._evalArguments(evalArguments, failBelowThreshold),
       ...!rerunOnlyGraders && !evalArguments.includes("--keep-temp") ? ["--keep-temp"] : [],
     ],
     { stdio: "inherit" },
@@ -115,6 +127,21 @@ function _runEval(
   _removeDirectory(preparedTarget);
   if (result.error) throw new EvalCommandFailedError(result.error);
   return result.status ?? 1;
+}
+
+function _evalArguments(evalArguments: string[], failBelowThreshold: boolean): string[] {
+  if (failBelowThreshold) return evalArguments;
+  const withoutThreshold: string[] = [];
+  for (let index = 0; index < evalArguments.length; index++) {
+    const argument = evalArguments[index];
+    if (argument === undefined) continue;
+    if (argument === "--threshold") {
+      index++;
+      continue;
+    }
+    withoutThreshold.push(argument);
+  }
+  return [...withoutThreshold, "--threshold", "0"];
 }
 
 function _prepareEvalTarget(target: string, rerunOnlyGraders: boolean, evalArguments: string[]): string {
@@ -384,6 +411,7 @@ interface ParsedArguments {
   arm: Arm;
   evalArguments: string[];
   rerunOnlyGraders: boolean;
+  failBelowThreshold: boolean;
 }
 
 interface EvalAggregate {
