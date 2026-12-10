@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripPlugins } from "./strip-plugin.mts";
 
@@ -15,25 +15,27 @@ const SESSION_TRANSCRIPT_NAME =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\.jsonl)?$/;
 
 function main(): void {
-  _removeSessionTranscripts(join(PLUGIN_ROOT, "evals"));
-  const { arm, evalArguments } = _parseArguments(process.argv.slice(2));
+  const { arm, evalArguments, rerunOnlyGraders } = _parseArguments(process.argv.slice(2));
+  if (!rerunOnlyGraders) _removeSessionTranscripts(join(PLUGIN_ROOT, "evals"));
   let withoutPluginDirectory: string | undefined;
   process.on("exit", () => _removeDirectory(withoutPluginDirectory));
   withoutPluginDirectory = _createTemporaryDirectory(arm);
   _fillWithoutPluginDirectory(withoutPluginDirectory);
 
-  const withoutStatus = _runSelectedArm("without", arm, withoutPluginDirectory, evalArguments);
-  const withStatus = _runSelectedArm("with", arm, PLUGIN_ROOT, evalArguments);
+  const withoutStatus = _runSelectedArm("without", arm, withoutPluginDirectory, evalArguments, rerunOnlyGraders);
+  const withStatus = _runSelectedArm("with", arm, PLUGIN_ROOT, evalArguments, rerunOnlyGraders);
   _reportStatuses(arm, withoutStatus, withStatus);
   if (withoutStatus !== 0 || withStatus !== 0) process.exit(1);
 }
 
 function _parseArguments(commandLineArguments: string[]): ParsedArguments {
-  const armArgument = commandLineArguments[0];
+  const rerunOnlyGraders = commandLineArguments.includes("--rerun-only-graders");
+  const remainingArguments = commandLineArguments.filter((argument) => argument !== "--rerun-only-graders");
+  const armArgument = remainingArguments[0];
   if (armArgument === "with" || armArgument === "without") {
-    return { arm: armArgument, evalArguments: commandLineArguments.slice(1) };
+    return { arm: armArgument, evalArguments: remainingArguments.slice(1), rerunOnlyGraders };
   }
-  return { arm: "both", evalArguments: commandLineArguments };
+  return { arm: "both", evalArguments: remainingArguments, rerunOnlyGraders };
 }
 
 function _createTemporaryDirectory(arm: Arm): string | undefined {
@@ -73,14 +75,20 @@ function _runSelectedArm(
   selectedArm: Arm,
   target: string | undefined,
   evalArguments: string[],
+  rerunOnlyGraders: boolean,
 ): number {
   if (selectedArm !== arm && selectedArm !== "both") return 0;
   if (target === undefined) return 0;
-  return _runEval(target, arm, evalArguments);
+  return _runEval(target, arm, evalArguments, rerunOnlyGraders);
 }
 
-function _runEval(target: string, arm: Exclude<Arm, "both">, evalArguments: string[]): number {
-  const preparedTarget = _prepareEvalTarget(target);
+function _runEval(
+  target: string,
+  arm: Exclude<Arm, "both">,
+  evalArguments: string[],
+  rerunOnlyGraders: boolean,
+): number {
+  const preparedTarget = _prepareEvalTarget(target, rerunOnlyGraders, evalArguments);
   const resultsDirectory = join(PLUGIN_ROOT, "evals", RESULTS_DIRECTORY_NAME, arm);
   mkdirSync(resultsDirectory, { recursive: true });
   console.log(_armLabel(arm));
@@ -96,23 +104,193 @@ function _runEval(target: string, arm: Exclude<Arm, "both">, evalArguments: stri
       "--report",
       join(resultsDirectory, "report.html"),
       ...evalArguments,
+      ...!rerunOnlyGraders && !evalArguments.includes("--keep-temp") ? ["--keep-temp"] : [],
     ],
     { stdio: "inherit" },
   );
+  if (!rerunOnlyGraders && result.status !== null) {
+    _saveSessionTranscripts(preparedTarget);
+    _saveRunTraces(resultsDirectory, arm);
+  }
   _removeDirectory(preparedTarget);
   if (result.error) throw new EvalCommandFailedError(result.error);
   return result.status ?? 1;
 }
 
-function _prepareEvalTarget(target: string): string {
+function _prepareEvalTarget(target: string, rerunOnlyGraders: boolean, evalArguments: string[]): string {
   const preparedTarget = mkdtempSync(join(tmpdir(), "eval-target-"));
   cpSync(target, preparedTarget, {
     recursive: true,
     filter: (sourcePath) => !sourcePath.includes(`${sep}evals${sep}${RESULTS_DIRECTORY_NAME}`),
   });
+  if (rerunOnlyGraders) {
+    _installCachedTraces(preparedTarget);
+    _alignHistoriesWithCachedSessions(preparedTarget, _selectedCases(evalArguments));
+    return preparedTarget;
+  }
   _removeSessionTranscripts(preparedTarget);
   _prepareHistories(preparedTarget, _readSkills(preparedTarget));
   return preparedTarget;
+}
+
+function _saveSessionTranscripts(preparedTarget: string): void {
+  _copySessionTranscripts(preparedTarget, preparedTarget);
+}
+
+function _copySessionTranscripts(directory: string, root: string): void {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === RESULTS_DIRECTORY_NAME) continue;
+      _copySessionTranscripts(path, root);
+      continue;
+    }
+    if (!entry.name.endsWith(".jsonl") || !SESSION_TRANSCRIPT_NAME.test(entry.name)) continue;
+    const destination = join(PLUGIN_ROOT, path.slice(root.length + 1));
+    mkdirSync(dirname(destination), { recursive: true });
+    cpSync(path, destination);
+  }
+}
+
+function _selectedCases(evalArguments: string[]): string[] | undefined {
+  const patterns: string[] = [];
+  for (let index = 0; index < evalArguments.length; index++) {
+    if (evalArguments[index] !== "--case") continue;
+    const pattern = evalArguments[index + 1];
+    if (pattern !== undefined) patterns.push(pattern);
+  }
+  return patterns.length === 0 ? undefined : patterns;
+}
+
+function _caseSelected(caseName: string, patterns: string[] | undefined): boolean {
+  if (patterns === undefined) return true;
+  return patterns.some((pattern) => {
+    const expression = `^${pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*")}$`;
+    return new RegExp(expression).test(caseName);
+  });
+}
+
+function _saveRunTraces(resultsDirectory: string, arm: Exclude<Arm, "both">): void {
+  const aggregatePath = join(resultsDirectory, "aggregate-result.json");
+  if (!existsSync(aggregatePath)) return;
+  const aggregate = JSON.parse(readFileSync(aggregatePath, "utf8")) as EvalAggregate;
+  for (const evalCase of aggregate.cases ?? []) {
+    if (evalCase.dir === undefined) continue;
+    const runs = _runsForArm(evalCase, arm);
+    for (const [index, run] of runs.entries()) {
+      if (run.tracePath === undefined || !existsSync(run.tracePath)) continue;
+      const cacheDirectory = join(PLUGIN_ROOT, evalCase.dir, "cache");
+      mkdirSync(cacheDirectory, { recursive: true });
+      cpSync(run.tracePath, join(cacheDirectory, `run-${index}.jsonl`));
+      rmSync(dirname(dirname(run.tracePath)), { recursive: true, force: true });
+    }
+  }
+}
+
+function _runsForArm(evalCase: EvalCase, arm: Exclude<Arm, "both">): EvalRun[] {
+  const runs = evalCase.arms?.[arm];
+  if (Array.isArray(runs)) return runs;
+  if (runs === undefined) return [];
+  return Object.values(runs);
+}
+
+function _installCachedTraces(directory: string): void {
+  let entries;
+  try {
+    entries = readdirSync(directory, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  if (entries.some((entry) => entry.name === "case.yaml")) _installCachedTrace(directory);
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name === RESULTS_DIRECTORY_NAME || entry.name === "cache") continue;
+    _installCachedTraces(join(directory, entry.name));
+  }
+}
+
+function _installCachedTrace(caseDirectory: string): void {
+  if (_cachedSessionId(caseDirectory, undefined) !== undefined) return;
+  const cacheDirectory = join(caseDirectory, "cache");
+  if (!existsSync(cacheDirectory)) return;
+  const traces = readdirSync(cacheDirectory)
+    .filter((name) => name.endsWith(".jsonl"))
+    .sort();
+  const newest = traces[traces.length - 1];
+  if (newest === undefined) return;
+  const tracePath = join(cacheDirectory, newest);
+  const sessionId = _sessionIdInTranscript(tracePath) ?? randomUUID();
+  cpSync(tracePath, join(caseDirectory, `${sessionId}.jsonl`));
+  if (existsSync(join(caseDirectory, "history.jsonl"))) return;
+  cpSync(tracePath, join(caseDirectory, "history.jsonl"));
+  _ensureHistoryReference(join(caseDirectory, "case.yaml"));
+}
+
+function _sessionIdInTranscript(transcriptPath: string): string | undefined {
+  for (const line of readFileSync(transcriptPath, "utf8").split("\n")) {
+    if (line.length === 0) continue;
+    const record = JSON.parse(line) as { sessionId?: string };
+    if (typeof record.sessionId === "string") return record.sessionId;
+  }
+  return undefined;
+}
+
+function _ensureHistoryReference(casePath: string): void {
+  const caseText = readFileSync(casePath, "utf8");
+  if (caseText.includes("history_file:")) return;
+  writeFileSync(casePath, `${caseText.trimEnd()}\ncontext:\n  history_file: history.jsonl\n`);
+}
+
+function _alignHistoriesWithCachedSessions(directory: string, selectedCases: string[] | undefined): void {
+  let entries;
+  try {
+    entries = readdirSync(directory, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === RESULTS_DIRECTORY_NAME) continue;
+      _alignHistoriesWithCachedSessions(path, selectedCases);
+      continue;
+    }
+    if (entry.name !== "history.jsonl") continue;
+    if (!_caseSelected(basename(dirname(path)), selectedCases)) continue;
+    _alignHistoryWithCachedSession(path);
+  }
+}
+
+function _alignHistoryWithCachedSession(historyPath: string): void {
+  const sessionId = _cachedSessionId(dirname(historyPath), _historySessionId(historyPath));
+  if (sessionId === undefined) {
+    console.warn(`no cached session for ${basename(dirname(historyPath))}`);
+    return;
+  }
+  const records = _historyRecords(historyPath);
+  for (const record of records) record.sessionId = sessionId;
+  writeFileSync(historyPath, `${records.map((record) => JSON.stringify(record)).join("\n")}\n`);
+}
+
+function _cachedSessionId(directory: string, historySessionId: string | undefined): string | undefined {
+  const transcripts = readdirSync(directory)
+    .filter((name) => name.endsWith(".jsonl") && SESSION_TRANSCRIPT_NAME.test(name))
+    .map((name) => ({ name, modifiedAt: statSync(join(directory, name)).mtimeMs }))
+    .sort((left, right) => right.modifiedAt - left.modifiedAt);
+  const matched = transcripts.find((transcript) => transcript.name.startsWith(`${historySessionId}.`));
+  const chosen = matched ?? transcripts[0];
+  if (chosen === undefined) return undefined;
+  return chosen.name.slice(0, -".jsonl".length);
+}
+
+function _historySessionId(historyPath: string): string | undefined {
+  return _historyRecords(historyPath)[0]?.sessionId;
+}
+
+function _historyRecords(historyPath: string): HistoryRecord[] {
+  return readFileSync(historyPath, "utf8")
+    .split("\n")
+    .filter((line) => line.length > 0)
+    .map((line) => JSON.parse(line) as HistoryRecord);
 }
 
 function _readSkills(pluginDirectory: string): Map<string, string> {
@@ -205,6 +383,20 @@ function _removeDirectory(directory: string | undefined): void {
 interface ParsedArguments {
   arm: Arm;
   evalArguments: string[];
+  rerunOnlyGraders: boolean;
+}
+
+interface EvalAggregate {
+  cases?: EvalCase[];
+}
+
+interface EvalCase {
+  dir?: string;
+  arms?: Partial<Record<Exclude<Arm, "both">, EvalRun[] | Record<string, EvalRun>>>;
+}
+
+interface EvalRun {
+  tracePath?: string;
 }
 
 interface HistoryRecord {

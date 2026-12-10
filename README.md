@@ -36,6 +36,7 @@ node plugins/conversation-manners/evals/run-arms.mts
 node plugins/conversation-manners/evals/run-arms.mts with
 node plugins/conversation-manners/evals/run-arms.mts without
 node plugins/conversation-manners/evals/run-arms.mts with --case first-step-only
+node plugins/conversation-manners/evals/run-arms.mts with --rerun-only-graders --case second-step
 ```
 
 Reports are written to `plugins/conversation-manners/evals/results/with/` and `plugins/conversation-manners/evals/results/without/`.
