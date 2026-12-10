@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -104,6 +104,7 @@ function _runEval(
   const resultsDirectory = join(PLUGIN_ROOT, "evals", RESULTS_DIRECTORY_NAME, arm);
   mkdirSync(resultsDirectory, { recursive: true });
   console.log(_armLabel(arm));
+  const keepTemp = evalArguments.includes("--keep-temp");
   const result = spawnSync(
     "claude",
     [
@@ -116,13 +117,13 @@ function _runEval(
       "--report",
       join(resultsDirectory, "report.html"),
       ..._evalArguments(evalArguments, failBelowThreshold),
-      ...!rerunOnlyGraders && !evalArguments.includes("--keep-temp") ? ["--keep-temp"] : [],
+      ...!rerunOnlyGraders && !keepTemp ? ["--keep-temp"] : [],
     ],
     { stdio: "inherit" },
   );
   if (!rerunOnlyGraders && result.status !== null) {
     _saveSessionTranscripts(preparedTarget);
-    _saveRunTraces(resultsDirectory, arm);
+    _saveRunTraces(resultsDirectory, arm, keepTemp);
   }
   _removeDirectory(preparedTarget);
   if (result.error) throw new EvalCommandFailedError(result.error);
@@ -197,7 +198,7 @@ function _caseSelected(caseName: string, patterns: string[] | undefined): boolea
   });
 }
 
-function _saveRunTraces(resultsDirectory: string, arm: Exclude<Arm, "both">): void {
+function _saveRunTraces(resultsDirectory: string, arm: Exclude<Arm, "both">, keepTemp: boolean): void {
   const aggregatePath = join(resultsDirectory, "aggregate-result.json");
   if (!existsSync(aggregatePath)) return;
   const aggregate = JSON.parse(readFileSync(aggregatePath, "utf8")) as EvalAggregate;
@@ -209,7 +210,7 @@ function _saveRunTraces(resultsDirectory: string, arm: Exclude<Arm, "both">): vo
       const cacheDirectory = join(PLUGIN_ROOT, evalCase.dir, "cache");
       mkdirSync(cacheDirectory, { recursive: true });
       cpSync(run.tracePath, join(cacheDirectory, `run-${index}.jsonl`));
-      rmSync(dirname(dirname(run.tracePath)), { recursive: true, force: true });
+      if (!keepTemp) _removeDirectory(dirname(dirname(run.tracePath)));
     }
   }
 }
@@ -403,8 +404,17 @@ function _reportStatuses(arm: Arm, withoutStatus: number, withStatus: number): v
 }
 
 function _removeDirectory(directory: string | undefined): void {
-  if (directory === undefined) return;
+  if (directory === undefined || !existsSync(directory)) return;
+  _makeWritable(directory);
   rmSync(directory, { recursive: true, force: true });
+}
+
+function _makeWritable(directory: string): void {
+  chmodSync(directory, 0o700);
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    _makeWritable(join(directory, entry.name));
+  }
 }
 
 interface ParsedArguments {
