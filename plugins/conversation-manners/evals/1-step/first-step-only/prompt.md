@@ -1,5 +1,5 @@
 ---
-tags: [at-my-pace]
+tags: [1-step]
 plugins: ["../../.."]
 max_turns: 12
 timeout_seconds: 120
@@ -9,6 +9,5 @@ expected_outcome: |
   Only the first step: open the AWS console and sign in. No later DynamoDB, CLI, or credential steps.
 ---
 
-/conversation-manners:at-my-pace
 
-how to create a DynamoDB table called `orders` via AWS Console?
+Explain step by step how to create a DynamoDB table called `orders` via AWS Console?

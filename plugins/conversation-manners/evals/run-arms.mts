@@ -4,11 +4,10 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { stripSkillCommands } from "./strip-skill-command.mts";
+import { stripPlugins } from "./strip-plugin.mts";
 
 const SCRIPT_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = join(SCRIPT_DIRECTORY, "..");
-const SKILL_COMMAND = "/conversation-manners:at-my-pace";
 const RESULTS_DIRECTORY_NAME = "results";
 const EVAL_ARGUMENTS = ["--ablation", "none", "-j", "6", "--trust-plugin", "--no-publish"];
 
@@ -41,7 +40,7 @@ function _createTemporaryDirectory(arm: Arm): string | undefined {
 function _fillWithoutPluginDirectory(directory: string | undefined): void {
   if (directory === undefined) return;
   _copyEvalCases(join(directory, "evals"));
-  stripSkillCommands(directory, SKILL_COMMAND);
+  stripPlugins(directory);
 }
 
 function _copyEvalCases(destination: string): void {

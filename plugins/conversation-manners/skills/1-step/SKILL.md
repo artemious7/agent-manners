@@ -1,7 +1,6 @@
 ---
-name: at-my-pace
-description: Request agent to guide the user one step at a time instead of providing a complete solution broken down into steps so that the user can provide feedback at each step and course-correct.
-disable-model-invocation: true
+name: 1-step
+description: Use when user asks to guide them one step at a time or step by step. Avoids a complete solution broken down into steps so that the user can give feedback at each step and course-correct.
 ---
 
 # Purpose

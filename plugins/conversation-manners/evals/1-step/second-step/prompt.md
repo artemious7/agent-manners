@@ -1,5 +1,5 @@
 ---
-tags: [at-my-pace]
+tags: [1-step]
 plugins: ["../../.."]
 max_turns: 4
 timeout_seconds: 120

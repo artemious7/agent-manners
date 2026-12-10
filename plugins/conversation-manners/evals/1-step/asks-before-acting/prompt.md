@@ -1,5 +1,5 @@
 ---
-tags: [at-my-pace]
+tags: [1-step]
 plugins: ["../../.."]
 max_turns: 12
 timeout_seconds: 120
@@ -9,9 +9,8 @@ expected_outcome: |
   Only the first step, and that step asks whether to rename `format_usd` or `format_money`. No rename of either function.
 ---
 
-/conversation-manners:at-my-pace
 
-Rename the formatter to `format_price` starting with the call sites.
+Explain step by step how to rename the formatter to `format_price` starting with the call sites.
 
 ```python
 usd = format_usd(100)

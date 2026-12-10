@@ -5,22 +5,21 @@ const PROMPT_FILE_NAME = "prompt.md";
 const FRONTMATTER_OPEN = "---\n";
 const FRONTMATTER_CLOSE = "\n---\n";
 
-export function stripSkillCommands(root: string, skillCommand: string): void {
+export function stripPlugins(root: string): void {
   for (const entry of readdirSync(root, { recursive: true })) {
     const relativePath = String(entry);
     if (basename(relativePath) !== PROMPT_FILE_NAME) continue;
-    _stripSkillCommand(join(root, relativePath), skillCommand);
+    _stripPlugins(join(root, relativePath));
   }
 }
 
-function _stripSkillCommand(promptPath: string, skillCommand: string): void {
+function _stripPlugins(promptPath: string): void {
   const prompt = _splitFrontmatter(promptPath, readFileSync(promptPath, "utf8"));
   const frontmatter = prompt.frontmatter
     .split("\n")
     .filter((line) => !line.startsWith("plugins:"))
     .join("\n");
-  const body = _withoutLeadingCommand(prompt.body, skillCommand);
-  writeFileSync(promptPath, `${FRONTMATTER_OPEN}${frontmatter}${FRONTMATTER_CLOSE}\n${body}`);
+  writeFileSync(promptPath, `${FRONTMATTER_OPEN}${frontmatter}${FRONTMATTER_CLOSE}${prompt.body}`);
 }
 
 function _splitFrontmatter(promptPath: string, promptText: string): PromptParts {
@@ -36,30 +35,6 @@ function _splitFrontmatter(promptPath: string, promptText: string): PromptParts 
     frontmatter: afterOpen.slice(0, closeIndex),
     body: afterOpen.slice(closeIndex + FRONTMATTER_CLOSE.length),
   };
-}
-
-function _withoutLeadingCommand(body: string, skillCommand: string): string {
-  const lines = _linesOf(body.startsWith("\n") ? body.slice(1) : body);
-  const contentLines = _dropSkillCommandLine(lines, skillCommand);
-  return _withTrailingNewline(contentLines.join("\n"));
-}
-
-function _dropSkillCommandLine(lines: string[], skillCommand: string): string[] {
-  if (lines[0]?.trim() !== skillCommand) return lines;
-  const afterCommand = lines.slice(1);
-  if (afterCommand[0] !== "") return afterCommand;
-  return afterCommand.slice(1);
-}
-
-function _withTrailingNewline(text: string): string {
-  if (text.length === 0 || text.endsWith("\n")) return text;
-  return `${text}\n`;
-}
-
-function _linesOf(text: string): string[] {
-  const withoutTrailingNewline = text.endsWith("\n") ? text.slice(0, -1) : text;
-  if (withoutTrailingNewline.length === 0) return [];
-  return withoutTrailingNewline.split("\n");
 }
 
 interface PromptParts {
