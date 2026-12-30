@@ -32,6 +32,17 @@
         "email": "gh@dotnetdeveloper.simplelogin.com"
       },
       "category": "productivity"
+    },
+    {
+      "name": "plugin-creator",
+      "displayName": "Plugin Creator",
+      "source": "./plugins/plugin-creator",
+      "description": "Create plugins following plugin contribution guidelines.",
+      "author": {
+        "name": "Artem",
+        "email": "gh@dotnetdeveloper.simplelogin.com"
+      },
+      "category": "productivity"
     }
   ]
 }

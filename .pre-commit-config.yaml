@@ -21,3 +21,11 @@ repos:
         pass_filenames: false
         files: ^plugins/ubiquitous-language/
         exclude: ^plugins/ubiquitous-language/\.gitignore$
+      - id: plugin-creator-plugin-version-bump
+        name: Bump plugin-creator plugin version
+        entry: bash scripts/version-bump.sh
+        args: [plugins/plugin-creator]
+        language: system
+        pass_filenames: false
+        files: ^plugins/plugin-creator/
+        exclude: ^plugins/plugin-creator/\.gitignore$

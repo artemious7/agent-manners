@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "plugin-creator",
+  "version": "0.0.1",
+  "description": "Create plugins following plugin contribution guidelines.",
+  "author": {
+    "name": "Artem",
+    "email": "gh@dotnetdeveloper.simplelogin.com"
+  }
+}
