@@ -38,6 +38,14 @@ Create Mermaid sequence diagrams
 
 # Guidelines and conventions
 
+When creating or modifying an Agent Artifact, follow the matching template:
+
+- Workflow skill: @references/workflow-skill-template.md
+- Standards skill: @references/standards-skill-template.md
+- Command: @references/command-template.md
+- Rule: @references/rule-template.md
+- Agent: @references/agent-template.md
+- Plugin README: @references/plugin-readme-template.md
 
 # Definitions
 

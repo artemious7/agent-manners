@@ -15,3 +15,28 @@ The following is a list of top-level sections that a workflow skill should conta
   - Rules and/or examples with descriptions of the expected outputs.
 5. Tools
   - A bullet point list of tools/commands/MCPs/other skills or Agent Artifacts that the Agent Harness may need to use when executing the workflow steps.
+
+# Template
+
+```markdown
+# Goal
+Rename a public function and keep every caller and test working.
+
+# Workflow steps
+1. Find the callers
+   Search the repository for the current function name.
+2. Update the signature
+   Rename the function and update each caller.
+3. Run the tests
+   Confirm the related tests still pass.
+
+# Rules
+- Do not change behavior while renaming.
+- Do not leave the old name as an alias unless the user asks.
+
+# Output format
+- List the renamed function and the files that changed.
+
+# Tools
+- `/tdd` skill
+```
