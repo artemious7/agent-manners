@@ -10,7 +10,7 @@ import { stripPlugins } from "./strip-plugin.mts";
 const SCRIPT_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = join(SCRIPT_DIRECTORY, "..");
 const RESULTS_DIRECTORY_NAME = "results";
-const EVAL_ARGUMENTS = ["--ablation", "none", "-j", "6", "--trust-plugin", "--no-publish"];
+const EVAL_ARGUMENTS = ["--ablation", "none", "-j", "6", "--trust-plugin", "--no-publish", "--scaffold"];
 const SESSION_TRANSCRIPT_NAME =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\.jsonl)?$/;
 
