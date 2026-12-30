@@ -10,7 +10,31 @@ The purpose of these standards is to ensure the Agent Artifacts are maintainable
 If you are an Agent Harness creating/modifying an Agent Artifact (e.g. a skill), the user's request to create a skill SHOULD become the only content of the skill. When user requests to add new instructions, they SHOULD become the only addition to the skill.
 
 For example,
-_User_: "Create a skill to
+
+_User request_: "Create a skill for creating mermaid sequence diagrams. It should always store them in the `Diagrams` Confluence page and never use gray background for boxes."
+
+_Bad skill content example_: 
+
+<example>
+
+1. Use MCP tool `__mcp_atlassian_getPage` with arguments `pageId: 1234567890`  ...
+2. Mermaid syntax is: ... Avoid `background: #111111` in the diagram.
+3. Use the `__mcp_atlassian_saveConfluence` tool to save the diagram to the `Diagrams` Confluence page. User's preferred Confluence space is 'John Doe Space'.
+
+</example>
+
+_Good skill content example_: 
+
+<example>
+
+# Purpose 
+Create Mermaid sequence diagrams
+
+# Rules
+- Always store diagrams in the 'Diagrams' Confluence page.
+- Never use gray background for boxes.
+
+</example>
 
 # Guidelines and conventions
 
